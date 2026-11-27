@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>そろばん れんしゅう</title>
+<style>
+:root{--bg:#fbf6ec;--ink:#3a2a1a;--wood:#8a5a2b;--wood-d:#5e3a17;--accent:#e07b00;--ok:#1f8a4c;--ng:#c0392b;--mute:#7a6650}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","BIZ UDPGothic","Yu Gothic",system-ui,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:780px;margin:0 auto;padding:10px 12px 48px}
+h1{font-size:20px;margin:4px 0 8px}
+.tabs{display:flex;gap:6px}
+.tab{flex:1;padding:10px 4px;border:2px solid var(--wood);background:#fff;color:var(--wood-d);border-radius:10px;font-size:15px;font-weight:700;cursor:pointer}
+.tab.on{background:var(--wood);color:#fff}
+.numcard{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 4px}
+.numbox{background:#fff;border:2px solid var(--wood);border-radius:14px;padding:4px 14px 6px;text-align:center}
+.numbox small{color:var(--mute);font-size:12px}
+#numVal{font-size:40px;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums;line-height:1.1;word-break:break-all}
+#numYomi{font-size:14px;color:var(--mute);min-height:20px}
+.board{background:#fff;border-radius:14px;padding:6px;box-shadow:0 2px 8px #0002;margin-top:8px}
+svg{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
+.bead{transition:transform var(--dur,.28s) cubic-bezier(.3,1.3,.5,1);cursor:pointer}
+.locked .bead{pointer-events:none;cursor:default}
+.up path{fill:#e8892b;stroke:#9b4f00;stroke-width:1.5}
+.lo path{fill:#7a4a22;stroke:#3d2107;stroke-width:1.5}
+.colhl{fill:#ffd45c;opacity:0;transition:opacity .2s;pointer-events:none}
+.colhl.on{opacity:.5}
+.hdr{fill:#fff7e6;stroke:#c9a96a;stroke-width:1;transition:fill .2s}
+.hdr.on{fill:#ffd45c}
+.hname{font-size:14px;font-weight:700;fill:var(--wood-d);text-anchor:middle}
+.hdig{font-size:26px;font-weight:800;fill:var(--ink);text-anchor:middle}
+.hdig.z{fill:#c8b89e;font-weight:600}
+.legend{font-size:12px;color:var(--mute);margin:6px 2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.row label{font-size:14px}
+button,select,input{font:inherit}
+button{padding:9px 14px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;font-size:15px}
+button.sub{background:#fff;color:var(--wood-d);border:2px solid var(--wood)}
+button:active{transform:scale(.97)}
+select,input[type=text]{padding:8px;border:2px solid #cdb68f;border-radius:8px;background:#fff;font-size:15px}
+input.num{width:130px}
+.panel{background:#fff;border-radius:14px;padding:10px 14px;margin-top:10px;box-shadow:0 1px 5px #0001}
+.panel p{margin:6px 0;font-size:14px;line-height:1.6}
+.touch{color:var(--wood-d);font-weight:700}
+.q{font-size:28px;font-weight:800;margin:8px 0;word-break:break-all;line-height:1.3}
+.fb{min-height:24px;font-weight:700;font-size:16px;margin:4px 0}
+.fb.ok{color:var(--ok)}
+.fb.ng{color:var(--ng)}
+.stepbox{background:#fff7e6;border:2px solid #e3c88f;border-radius:12px;padding:10px 12px;margin:8px 0;min-height:96px}
+#stepNo{font-size:12px;color:var(--mute);margin-bottom:4px}
+#stepText{font-size:17px;line-height:1.7;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🧮 そろばん れんしゅう</h1>
+  <div class="tabs">
+    <button class="tab on" data-m="A">A じゆう</button>
+    <button class="tab" data-m="B">B れんしゅう</button>
+    <button class="tab" data-m="C">C かいせつ</button>
+  </div>
+
+  <div class="numcard">
+    <div class="numbox">
+      <small>いまの 数</small>
+      <div id="numVal">0</div>
+      <div id="numYomi">ゼロ</div>
+    </div>
+  </div>
+
+  <div class="board" id="boardWrap"></div>
+  <div class="legend">ひょうの 上の 字＝くらいの 名前、下の 大きい 数字＝その くらいの 数。上のたま＝5、下のたま＝1。まん中の はりに くっついた たまが 数える たまだよ。</div>
+  <div class="row"><label>そろばんの 本数：
+    <select id="rods"><option value="5">5本</option><option value="7">7本</option><option value="9" selected>9本</option><option value="11">11本</option></select></label></div>
+
+  <!-- A -->
+  <section id="pA" class="panel">
+    <p><b>Aモード</b>：たまを タップ（クリック）して じゆうに うごかそう。</p>
+    <p class="touch" id="touchInfo">さわった くらい：—</p>
+    <div class="row">
+      <input id="setNum" class="num" type="text" inputmode="numeric" placeholder="数を いれる">
+      <button id="setBtn">この数を おく</button>
+      <button id="clrA" class="sub">ぜんぶ ゼロに</button>
+    </div>
+    <div class="fb ng" id="aMsg"></div>
+  </section>
+
+  <!-- B -->
+  <section id="pB" class="panel" hidden>
+    <p><b>Bモード</b>：もんだいの 数を そろばんに おいて、たしたり ひいたり しよう。さいごに 出た 数が こたえ。できたら「こたえあわせ」。</p>
+    <div class="row">
+      <label>しゅるい <select id="bKind"><option value="add">たし算</option><option value="sub">ひき算</option><option value="mitori">みとり算</option></select></label>
+      <label>けた数 <select id="bDig"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+      <label>もんだい数 <select id="bCnt"><option>5</option><option selected>10</option></select></label>
+      <button id="bStart">はじめる</button>
+    </div>
+    <div id="bArea" hidden>
+      <div id="bProg" class="legend"></div>
+      <div id="bQ" class="q"></div>
+      <div id="bFb" class="fb"></div>
+      <div class="row">
+        <button id="bCheck">こたえあわせ</button>
+        <button id="bReveal" class="sub">こたえを 見る</button>
+        <button id="bNext" hidden>つぎへ ▶</button>
+        <button id="bClr" class="sub">たまを もどす</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section id="pC" class="panel" hidden>
+    <p><b>Cモード</b>：たまの うごかしかたを じゅんばんに 見よう。</p>
+    <div class="row">
+      <input id="cA" class="num" type="text" inputmode="numeric" value="37">
+      <select id="cOp"><option value="+">＋</option><option value="-">−</option></select>
+      <input id="cB" class="num" type="text" inputmode="numeric" value="48">
+      <button id="cMake">かいせつを つくる</button>
+      <button id="cRand" class="sub">ランダム</button>
+    </div>
+    <div id="cMsg" class="fb ng"></div>
+    <div class="stepbox"><div id="stepNo"></div><div id="stepText"></div></div>
+    <div class="row">
+      <button id="cFirst" class="sub">⏮ はじめ</button>
+      <button id="cPrev" class="sub">◀ まえ</button>
+      <button id="cNext">つぎ ▶</button>
+      <button id="cAuto" class="sub">▶▶ じどう</button>
+      <select id="cSpeed"><option value="3600">ゆっくり</option><option value="2400" selected>ふつう</option><option value="1400">はやい</option></select>
+    </div>
+  </section>
+</div>
+
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const NAMES=['一','十','百','千','万','十万','百万','千万','億','十億','百億','千億'];
+let RODS=9, board=[], mode='A', focus=-1;
+const W=46,PAD=10,FT=70,UPH=70,BEAM=8,LOWH=134;
+const BEAD='M-19 0 Q-13 -13 0 -13 Q13 -13 19 0 Q13 13 0 13 Q-13 13 -19 0Z';
+let ups=[],los=[],digs=[],hls=[],hn=[],hd=[];
+const fmt=n=>n.toLocaleString('ja-JP');
+
+/* ---------- 数の読み ---------- */
+function kanji(n){
+  if(n===0)return '零';
+  const d=['','一','二','三','四','五','六','七','八','九'],u=['','十','百','千'],big=['','万','億','兆'];
+  let s='',g=0;
+  while(n>0){
+    const part=n%10000; n=Math.floor(n/10000);
+    if(part>0){
+      let t='';
+      for(let i=3;i>=0;i--){
+        const x=Math.floor(part/Math.pow(10,i))%10;
+        if(!x)continue;
+        t+=(x===1&&i>0?'':d[x])+u[i];
+      }
+      s=t+big[g]+s;
+    }
+    g++;
+  }
+  return s;
+}
+
+/* ---------- 盤面の作成 ---------- */
+function build(){
+  const total=PAD*2+W*RODS, H=FT+UPH+BEAM+LOWH+12, bodyH=UPH+BEAM+LOWH;
+  let s=`<svg viewBox="0 0 ${total} ${H}">`;
+  for(let i=0;i<RODS;i++){
+    const p=RODS-1-i,x=PAD+W*i,cx=x+W/2;
+    s+=`<rect class="hdr" id="hn${p}" x="${x}" y="2" width="${W}" height="26"/>`;
+    s+=`<text class="hname" x="${cx}" y="21">${NAMES[p]}</text>`;
+    s+=`<rect class="hdr" id="hd${p}" x="${x}" y="28" width="${W}" height="38"/>`;
+    s+=`<text class="hdig z" id="dg${p}" x="${cx}" y="56">0</text>`;
+  }
+  s+=`<rect x="${PAD}" y="${FT}" width="${W*RODS}" height="${bodyH}" rx="6" fill="#fbf3e2" stroke="#5e3a17" stroke-width="4"/>`;
+  for(let i=0;i<RODS;i++){
+    const p=RODS-1-i,x=PAD+W*i;
+    s+=`<rect class="colhl" id="hl${p}" x="${x}" y="${FT}" width="${W}" height="${bodyH}"/>`;
+  }
+  for(let i=0;i<RODS;i++){
+    const cx=PAD+W*i+W/2;
+    s+=`<line x1="${cx}" x2="${cx}" y1="${FT}" y2="${FT+bodyH}" stroke="#b08a5a" stroke-width="3"/>`;
+  }
+  s+=`<rect x="${PAD}" y="${FT+UPH}" width="${W*RODS}" height="${BEAM}" fill="#5e3a17"/>`;
+  for(let i=0;i<RODS;i++){
+    const p=RODS-1-i,cx=PAD+W*i+W/2;
+    if(p%3===0)s+=`<circle cx="${cx}" cy="${FT+UPH+BEAM/2}" r="2.6" fill="#fff"/>`;
+  }
+  for(let p=0;p<RODS;p++){
+    s+=`<g class="bead up" id="u${p}" data-p="${p}"><path d="${BEAD}"/></g>`;
+    for(let k=0;k<4;k++)s+=`<g class="bead lo" id="l${p}_${k}" data-p="${p}" data-k="${k}"><path d="${BEAD}"/></g>`;
+  }
+  s+='</svg>';
+  $('boardWrap').innerHTML=s;
+  ups=[];los=[];digs=[];hls=[];hn=[];hd=[];
+  for(let p=0;p<RODS;p++){
+    ups[p]=$('u'+p);los[p]=[0,1,2,3].map(k=>$(`l${p}_${k}`));
+    digs[p]=$('dg'+p);hls[p]=$('hl'+p);hn[p]=$('hn'+p);hd[p]=$('hd'+p);
+  }
+}
+const mv=(el,x,y)=>{el.style.transform=`translate(${x}px,${y}px)`};
+const value=()=>board.reduce((s,v,p)=>s+v*Math.pow(10,p),0);
+
+function render(){
+  const lt=FT+UPH+BEAM;
+  for(let p=0;p<RODS;p++){
+    const v=board[p],u=v>=5?1:0,L=v%5,cx=PAD+W*(RODS-1-p)+W/2;
+    mv(ups[p],cx,u?FT+UPH-14:FT+16);
+    for(let k=0;k<4;k++)mv(los[p][k],cx,k<L?lt+14+26*k:lt+120-26*(3-k));
+    digs[p].textContent=v;
+    digs[p].classList.toggle('z',v===0);
+    const on=p===focus;
+    hls[p].classList.toggle('on',on);hn[p].classList.toggle('on',on);hd[p].classList.toggle('on',on);
+  }
+  const n=value();
+  $('numVal').textContent=fmt(n);
+  $('numYomi').textContent=n===0?'ゼロ':'よみ：'+kanji(n);
+}
+function clearBoard(){board=Array(RODS).fill(0);focus=-1;render();}
+function setNumber(n){board=Array(RODS).fill(0);for(let p=0;p<RODS;p++)board[p]=Math.floor(n/Math.pow(10,p))%10;render();}
+
+/* ---------- たまのクリック ---------- */
+$('boardWrap').addEventListener('click',e=>{
+  if(mode==='C')return;
+  const g=e.target.closest('.bead');
+  if(!g)return;
+  const p=+g.dataset.p,v=board[p];
+  let u=v>=5?1:0,L=v%5;
+  if(g.dataset.k===undefined){u=1-u;}
+  else{const n=+g.dataset.k+1;L=(L>=n)?n-1:n;}
+  board[p]=u*5+L;focus=p;render();
+  $('touchInfo').textContent=`さわった くらい：${NAMES[p]}のくらい（いま ${board[p]}）`;
+});
+
+/* ---------- モード切り替え ---------- */
+function setMode(m){
+  stopAuto();mode=m;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.m===m));
+  $('pA').hidden=m!=='A';$('pB').hidden=m!=='B';$('pC').hidden=m!=='C';
+  $('boardWrap').classList.toggle('locked',m==='C');
+  $('boardWrap').style.setProperty('--dur',m==='C'?'.6s':'.28s');
+  clearBoard();
+  $('touchInfo').textContent='さわった くらい：—';
+  if(m==='C')buildExplain();
+  if(m==='B'&&B.state==='ask')bShow(true);
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>setMode(t.dataset.m)));
+$('rods').addEventListener('change',e=>{
+  RODS=+e.target.value;build();clearBoard();
+  B.state='idle';$('bArea').hidden=true;
+  if(mode==='C')buildExplain();
+});
+
+/* ---------- A ---------- */
+$('setBtn').addEventListener('click',()=>{
+  const t=$('setNum').value.replace(/[,\s]/g,'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
+  if(!/^\d+$/.test(t)||t.length>RODS){$('aMsg').textContent=`0〜${RODS}けたの 数を いれてね（本数を ふやすと 大きい 数も おけるよ）`;return;}
+  $('aMsg').textContent='';setNumber(parseInt(t,10));
+});
+$('clrA').addEventListener('click',()=>{$('aMsg').textContent='';clearBoard();});
+
+/* ---------- B ---------- */
+const B={list:[],i:0,ok:0,tries:0,t0:0,state:'idle'};
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const rndK=k=>k===1?rnd(1,9):rnd(Math.pow(10,k-1),Math.pow(10,k)-1);
+function mkProblem(kind,k){
+  if(kind==='add'){const a=rndK(k),b=rndK(k);return{terms:[{s:1,n:a},{s:1,n:b}],ans:a+b};}
+  if(kind==='sub'){let a=rndK(k),b=rndK(k);while(a===b)b=rndK(k);if(a<b)[a,b]=[b,a];return{terms:[{s:1,n:a},{s:-1,n:b}],ans:a-b};}
+  const t=rndK(k);const terms=[{s:1,n:t}];let tot=t;
+  for(let j=0;j<3;j++){const n=rndK(k);let s=Math.random()<.5?1:-1;if(s<0&&n>tot)s=1;tot+=s*n;terms.push({s,n});}
+  return{terms,ans:tot};
+}
+const qText=q=>q.terms.map((t,i)=>(i===0?'':(t.s>0?' ＋ ':' − '))+fmt(t.n)).join('')+' ＝ ？';
+function fb(t,c){const e=$('bFb');e.textContent=t;e.className='fb '+(c||'');}
+function bShow(keepFb){
+  const q=B.list[B.i];
+  if(!keepFb){B.tries=0;fb('');}
+  B.state='ask';clearBoard();
+  $('bProg').textContent=`もんだい ${B.i+1} / ${B.list.length}　　せいかい ${B.ok}`;
+  $('bQ').textContent=qText(q);
+  $('bCheck').hidden=false;$('bReveal').hidden=false;$('bNext').hidden=true;$('bClr').hidden=false;
+  $('bArea').hidden=false;
+}
+$('bStart').addEventListener('click',()=>{
+  const kind=$('bKind').value,k=+$('bDig').value,n=+$('bCnt').value;
+  B.list=[];for(let i=0;i<n;i++)B.list.push(mkProblem(kind,k));
+  B.i=0;B.ok=0;B.t0=Date.now();bShow();
+});
+$('bCheck').addEventListener('click',()=>{
+  if(B.state!=='ask')return;
+  const q=B.list[B.i],cur=value();
+  if(cur===q.ans){
+    if(B.tries===0)B.ok++;
+    fb(`せいかい！ こたえは ${fmt(q.ans)} 🎉`,'ok');
+    B.state='done';
+    $('bCheck').hidden=true;$('bReveal').hidden=true;$('bNext').hidden=false;
+    $('bNext').textContent=B.i+1>=B.list.length?'けっかを 見る':'つぎへ ▶';
+    $('bProg').textContent=`もんだい ${B.i+1} / ${B.list.length}　　せいかい ${B.ok}`;
+  }else{
+    B.tries++;
+    fb(`おしい！ いまの 数は ${fmt(cur)} だよ。もういちど かんがえてみよう。`,'ng');
+  }
+});
+$('bReveal').addEventListener('click',()=>{
+  if(B.state!=='ask')return;
+  const q=B.list[B.i];
+  setNumber(q.ans);
+  fb(`こたえは ${fmt(q.ans)} だよ。つぎは がんばろう！`,'ng');
+  B.state='done';
+  $('bCheck').hidden=true;$('bReveal').hidden=true;$('bNext').hidden=false;
+  $('bNext').textContent=B.i+1>=B.list.length?'けっかを 見る':'つぎへ ▶';
+});
+$('bNext').addEventListener('click',()=>{
+  B.i++;
+  if(B.i>=B.list.length){
+    const sec=Math.round((Date.now()-B.t0)/1000);
+    B.state='end';clearBoard();
+    $('bProg').textContent='おわり！';
+    $('bQ').textContent=`${B.list.length}もん中 ${B.ok}もん せいかい`;
+    fb(`タイム：${Math.floor(sec/60)}ふん ${sec%60}びょう　（もういちど やるときは「はじめる」）`,'ok');
+    $('bCheck').hidden=true;$('bReveal').hidden=true;$('bNext').hidden=true;$('bClr').hidden=true;
+  }else bShow();
+});
+$('bClr').addEventListener('click',clearBoard);
+
+/* ---------- C : 手順をつくる ---------- */
+//GEN-START
+function digitsOf(n){const r=Array(RODS).fill(0);for(let p=0;n>0&&p<RODS;p++){r[p]=n%10;n=Math.floor(n/10);}return r;}
+const nm=p=>NAMES[p]+'のくらい';
+function genSteps(a,op,b){
+  const steps=[],v=digitsOf(a);
+  const push=(t,f)=>steps.push({text:t,state:v.slice(),focus:f});
+  function addRod(p,d,pre){
+    if(p>=RODS)return;
+    const c=v[p],n=nm(p);
+    if(c+d>=10){
+      const x=10-d;
+      push(`${pre}${n}は ${c}。${d}を たすと 10を こえるので「＋${d} ＝ ＋10 −${x}」と かんがえます。`,p);
+      addRod(p+1,1,'くり上がり→ ');
+      subRod(p,x,'つぎに ');
+      return;
+    }
+    if(d<5&&c<5&&c+d>=5){
+      v[p]=c+5;
+      push(`${pre}${n}：＋${d}。下のたまが たりないので「＋5 −${5-d}」。まず 5のたまを おろす（＋5）。`,p);
+      v[p]=c+d;
+      push(`つぎに 下のたまを ${5-d}こ はらう（−${5-d}）。${n}は ${c+d} に なった。`,p);
+    }else{
+      v[p]=c+d;
+      push(`${pre}${n}：＋${d}。そのまま たまを うごかす。${n}は ${c+d} に なった。`,p);
+    }
+  }
+  function subRod(p,x,pre){
+    if(p>=RODS)return;
+    const c=v[p],n=nm(p);
+    if(c<x){
+      push(`${pre}${n}は ${c}。${x}は ひけないので「−${x} ＝ −10 ＋${10-x}」と かんがえます。`,p);
+      subRod(p+1,1,'くり下がり→ ');
+      addRod(p,10-x,'つぎに ');
+      return;
+    }
+    if(x<5&&c>=5&&c-x<5){
+      v[p]=c-5;
+      push(`${pre}${n}：−${x}。下のたまが たりないので「−5 ＋${5-x}」。まず 5のたまを あげる（−5）。`,p);
+      v[p]=c-x;
+      push(`つぎに 下のたまを ${5-x}こ よせる（＋${5-x}）。${n}は ${c-x} に なった。`,p);
+    }else{
+      v[p]=c-x;
+      push(`${pre}${n}：−${x}。そのまま たまを うごかす。${n}は ${c-x} に なった。`,p);
+    }
+  }
+  const sym=op==='+'?'＋':'−';
+  push(`まず ${fmt(a)} を そろばんに おきます。`,-1);
+  push(`つぎに ${fmt(b)} を ${op==='+'?'たし':'ひき'}ます。大きい くらいから じゅんに やります。`,-1);
+  const bd=digitsOf(b);
+  for(let p=RODS-1;p>=0;p--){
+    const d=bd[p];if(!d)continue;
+    push(`${nm(p)}：${sym}${d}。いま ${nm(p)}は ${v[p]} です。`,p);
+    if(op==='+')addRod(p,d,'');else subRod(p,d,'');
+  }
+  const r=op==='+'?a+b:a-b;
+  push(`できあがり！ ${fmt(a)} ${sym} ${fmt(b)} ＝ ${fmt(r)}`,-1);
+  return steps;
+}
+//GEN-END
+
+let steps=[],si=0,timer=null;
+const cmsg=t=>{$('cMsg').textContent=t;};
+function parseNum(t){t=t.replace(/[,\s]/g,'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));return /^\d+$/.test(t)?parseInt(t,10):NaN;}
+function buildExplain(){
+  stopAuto();
+  const a=parseNum($('cA').value),b=parseNum($('cB').value),op=$('cOp').value;
+  const lim=Math.pow(10,RODS-1)-1;
+  if(isNaN(a)||isNaN(b)){cmsg('数を いれてね。');return;}
+  if(a>lim||b>lim){cmsg(`数は ${fmt(lim)} いかに してね（本数を ふやすと 大きい 数も できるよ）。`);return;}
+  if(op==='-'&&a<b){cmsg('ひき算は 大きい 数から 小さい 数を ひいてね。');return;}
+  cmsg('');
+  steps=genSteps(a,op,b);si=0;showStep();
+}
+function showStep(){
+  const s=steps[si];
+  board=s.state.slice();focus=s.focus;render();
+  $('stepNo').textContent=`ステップ ${si+1} / ${steps.length}`;
+  $('stepText').textContent=s.text;
+}
+function stopAuto(){if(timer){clearInterval(timer);timer=null;}$('cAuto').textContent='▶▶ じどう';}
+function toggleAuto(){
+  if(timer){stopAuto();return;}
+  if(!steps.length)return;
+  if(si>=steps.length-1){si=0;showStep();}
+  $('cAuto').textContent='⏸ とめる';
+  timer=setInterval(()=>{if(si>=steps.length-1){stopAuto();return;}si++;showStep();},+$('cSpeed').value);
+}
+$('cMake').addEventListener('click',buildExplain);
+$('cRand').addEventListener('click',()=>{
+  const op=Math.random()<.5?'+':'-';
+  let a=rnd(10,99),b=rnd(10,99);
+  if(op==='-'&&a<b)[a,b]=[b,a];
+  $('cA').value=a;$('cB').value=b;$('cOp').value=op;buildExplain();
+});
+$('cFirst').addEventListener('click',()=>{stopAuto();if(!steps.length)return;si=0;showStep();});
+$('cPrev').addEventListener('click',()=>{stopAuto();if(si>0){si--;showStep();}});
+$('cNext').addEventListener('click',()=>{stopAuto();if(si<steps.length-1){si++;showStep();}});
+$('cAuto').addEventListener('click',toggleAuto);
+$('cSpeed').addEventListener('change',()=>{if(timer){stopAuto();toggleAuto();}});
+
+/* ---------- 開始 ---------- */
+build();clearBoard();
+})();
+</script>
+</body>
+</html>
