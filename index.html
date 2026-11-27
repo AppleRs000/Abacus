@@ -10,6 +10,7 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","BIZ UDPGothic","Yu Gothic",system-ui,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .wrap{max-width:780px;margin:0 auto;padding:10px 12px 48px}
+body.wide .wrap{max-width:1180px}
 h1{font-size:20px;margin:4px 0 8px}
 .tabs{display:flex;gap:6px}
 .tab{flex:1;padding:10px 4px;border:2px solid var(--wood);background:#fff;color:var(--wood-d);border-radius:10px;font-size:15px;font-weight:700;cursor:pointer}
@@ -18,7 +19,7 @@ h1{font-size:20px;margin:4px 0 8px}
 .numbox{background:#fff;border:2px solid var(--wood);border-radius:14px;padding:4px 14px 6px;text-align:center}
 .numbox small{color:var(--mute);font-size:12px}
 #numVal{font-size:40px;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums;line-height:1.1;word-break:break-all}
-#numYomi{font-size:14px;color:var(--mute);min-height:20px}
+#numYomi{font-size:14px;color:var(--mute);min-height:20px;word-break:break-all}
 .board{background:#fff;border-radius:14px;padding:6px;box-shadow:0 2px 8px #0002;margin-top:8px}
 svg{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
 .bead{transition:transform var(--dur,.28s) cubic-bezier(.3,1.3,.5,1);cursor:pointer}
@@ -28,9 +29,12 @@ svg{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:no
 .colhl{fill:#ffd45c;opacity:0;transition:opacity .2s;pointer-events:none}
 .colhl.on{opacity:.5}
 .hdr{fill:#fff7e6;stroke:#c9a96a;stroke-width:1;transition:fill .2s}
+.hdr.g{fill:#ffe9b8}
+.hdr.dec{fill:#e3f0ff}
 .hdr.on{fill:#ffd45c}
-.hname{font-size:14px;font-weight:700;fill:var(--wood-d);text-anchor:middle}
-.hdig{font-size:26px;font-weight:800;fill:var(--ink);text-anchor:middle}
+.hname.s{font-size:13px}
+.hname{font-size:16px;font-weight:700;fill:var(--wood-d);text-anchor:middle}
+.hdig{font-size:30px;font-weight:800;fill:var(--ink);text-anchor:middle}
 .hdig.z{fill:#c8b89e;font-weight:600}
 .legend{font-size:12px;color:var(--mute);margin:6px 2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
@@ -40,7 +44,7 @@ button{padding:9px 14px;border-radius:10px;border:none;background:var(--accent);
 button.sub{background:#fff;color:var(--wood-d);border:2px solid var(--wood)}
 button:active{transform:scale(.97)}
 select,input[type=text]{padding:8px;border:2px solid #cdb68f;border-radius:8px;background:#fff;font-size:15px}
-input.num{width:130px}
+input.num{width:min(100%,240px)}
 .panel{background:#fff;border-radius:14px;padding:10px 14px;margin-top:10px;box-shadow:0 1px 5px #0001}
 .panel p{margin:6px 0;font-size:14px;line-height:1.6}
 .touch{color:var(--wood-d);font-weight:700}
@@ -51,9 +55,33 @@ input.num{width:130px}
 .stepbox{background:#fff7e6;border:2px solid #e3c88f;border-radius:12px;padding:10px 12px;margin:8px 0;min-height:96px}
 #stepNo{font-size:12px;color:var(--mute);margin-bottom:4px}
 #stepText{font-size:17px;line-height:1.7;font-weight:600}
+#rot{position:fixed;inset:0;background:#fbf6eef2;z-index:50;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+#rot .rbox{max-width:320px}
+#rot .ricon{font-size:56px}
+#rot p{font-size:18px;line-height:1.6;font-weight:700}
+/* スマホ横向き：低い画面向けに詰める */
+@media (orientation:landscape) and (max-height:520px){
+  .wrap{max-width:none;padding:4px 8px 24px}
+  h1{display:none}
+  .tab{padding:6px 2px;font-size:13px}
+  .numcard{padding:4px 0 2px}
+  .numbox{display:flex;align-items:baseline;justify-content:center;gap:14px;padding:2px 10px;flex-wrap:wrap}
+  .numbox small{display:none}
+  #numYomi{font-size:12px;min-height:0}
+  .board{margin-top:4px;padding:3px}
+  .legend{display:none}
+}
 </style>
 </head>
 <body>
+<div id="rot" hidden>
+  <div class="rbox">
+    <div class="ricon">📱↻</div>
+    <p>スマホは <b>よこ向き</b> に すると、そろばんが 大きく なって つかいやすいよ。</p>
+    <button id="rotOk" class="sub">このまま つかう</button>
+  </div>
+</div>
+
 <div class="wrap">
   <h1>🧮 そろばん れんしゅう</h1>
   <div class="tabs">
@@ -71,9 +99,17 @@ input.num{width:130px}
   </div>
 
   <div class="board" id="boardWrap"></div>
-  <div class="legend">ひょうの 上の 字＝くらいの 名前、下の 大きい 数字＝その くらいの 数。上のたま＝5、下のたま＝1。まん中の はりに くっついた たまが 数える たまだよ。</div>
-  <div class="row"><label>そろばんの 本数：
-    <select id="rods"><option value="5">5本</option><option value="7">7本</option><option value="9" selected>9本</option><option value="11">11本</option></select></label></div>
+  <div class="legend" id="legend">ひょうの 上の 字＝くらいの 名前、下の 大きい 数字＝その くらいの 数。上のたま＝5、下のたま＝1。まん中の はりに くっついた たまが 数える たまだよ。</div>
+  <div class="row">
+    <label>そろばんの 本数：
+      <select id="rods">
+        <option value="5">5本</option><option value="7">7本</option><option value="9">9本</option>
+        <option value="13">13本</option><option value="17">17本</option><option value="23">23本</option>
+      </select>
+    </label>
+    <button id="fsBtn" class="sub">⛶ 全画面</button>
+    <span id="fsMsg" class="legend"></span>
+  </div>
 
   <!-- A -->
   <section id="pA" class="panel">
@@ -135,33 +171,53 @@ input.num{width:130px}
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const NAMES=['一','十','百','千','万','十万','百万','千万','億','十億','百億','千億'];
-let RODS=9, board=[], mode='A', focus=-1;
-const W=46,PAD=10,FT=70,UPH=70,BEAM=8,LOWH=134;
+const ROD_CHOICES=[5,7,9,13,17,23];
+const UNITS=['','万','億','兆','京','垓'];
+let RODS=9, D=0, SCALE=1n, board=[], mode='A', focus=-1;
+const decOf=n=>n===23?3:0;           // 23本のときだけ 小数3けた（0.001まで）
+function applyRods(n){RODS=n;D=decOf(n);SCALE=10n**BigInt(D);}
+function placeName(p){               // p＝いちばん右の棒から数えた番号
+  const e=p-D;
+  if(e<0)return '0.'+'0'.repeat(-e-1)+'1';
+  if(e===0)return '一';
+  const k=Math.floor(e/4),r=e%4;
+  if(r===0)return UNITS[k];
+  return ['','十','百','千'][r]+UNITS[k];
+}
+let initRods=9;
+try{const s=+localStorage.getItem('soroban_rods');if(ROD_CHOICES.includes(s))initRods=s;}catch(e){}
+applyRods(initRods);
+const W=46,PAD=10,FT=74,UPH=70,BEAM=8,LOWH=134;
 const BEAD='M-19 0 Q-13 -13 0 -13 Q13 -13 19 0 Q13 13 0 13 Q-13 13 -19 0Z';
 let ups=[],los=[],digs=[],hls=[],hn=[],hd=[];
 const fmt=n=>n.toLocaleString('ja-JP');
+function fracStr(fp){return fp.toString().padStart(D,'0').replace(/0+$/,'');}
+function fmtS(n){n=BigInt(n);const ip=n/SCALE,fp=n%SCALE;let t=fmt(ip);if(D&&fp>0n)t+='.'+fracStr(fp);return t;}
 
-/* ---------- 数の読み ---------- */
+/* ---------- 数の読み（BigInt対応） ---------- */
 function kanji(n){
-  if(n===0)return '零';
-  const d=['','一','二','三','四','五','六','七','八','九'],u=['','十','百','千'],big=['','万','億','兆'];
-  let s='',g=0;
-  while(n>0){
-    const part=n%10000; n=Math.floor(n/10000);
-    if(part>0){
-      let t='';
-      for(let i=3;i>=0;i--){
-        const x=Math.floor(part/Math.pow(10,i))%10;
-        if(!x)continue;
-        t+=(x===1&&i>0?'':d[x])+u[i];
-      }
-      s=t+big[g]+s;
+  const s=n.toString();
+  if(s==='0')return '零';
+  const d=['','一','二','三','四','五','六','七','八','九'],u=['','十','百','千'];
+  const groups=[];
+  for(let i=s.length;i>0;i-=4)groups.unshift(s.slice(Math.max(0,i-4),i));
+  let out='';
+  groups.forEach((g,idx)=>{
+    const k=groups.length-1-idx;
+    if(!(+g))return;
+    let t='';
+    for(let i=0;i<g.length;i++){
+      const x=+g[i],pos=g.length-1-i;
+      if(!x)continue;
+      t+=(x===1&&pos>0?'':d[x])+u[pos];
     }
-    g++;
-  }
-  return s;
+    out+=t+UNITS[k];
+  });
+  return out;
 }
+
+function kanjiS(n){n=BigInt(n);const ip=n/SCALE,fp=n%SCALE;let t=kanji(ip);
+  if(D&&fp>0n)t+='点'+[...fracStr(fp)].map(c=>'〇一二三四五六七八九'[+c]).join('');return t;}
 
 /* ---------- 盤面の作成 ---------- */
 function build(){
@@ -169,12 +225,14 @@ function build(){
   let s=`<svg viewBox="0 0 ${total} ${H}">`;
   for(let i=0;i<RODS;i++){
     const p=RODS-1-i,x=PAD+W*i,cx=x+W/2;
-    s+=`<rect class="hdr" id="hn${p}" x="${x}" y="2" width="${W}" height="26"/>`;
-    s+=`<text class="hname" x="${cx}" y="21">${NAMES[p]}</text>`;
-    s+=`<rect class="hdr" id="hd${p}" x="${x}" y="28" width="${W}" height="38"/>`;
-    s+=`<text class="hdig z" id="dg${p}" x="${cx}" y="56">0</text>`;
+    const e=p-D,dec=e<0;
+    s+=`<rect class="hdr${dec?' dec':(e%4===0?' g':'')}" id="hn${p}" x="${x}" y="2" width="${W}" height="28"/>`;
+    s+=`<text class="hname${dec?' s':''}" x="${cx}" y="23">${placeName(p)}</text>`;
+    s+=`<rect class="hdr${dec?' dec':''}" id="hd${p}" x="${x}" y="30" width="${W}" height="40"/>`;
+    s+=`<text class="hdig z" id="dg${p}" x="${cx}" y="61">0</text>`;
   }
   s+=`<rect x="${PAD}" y="${FT}" width="${W*RODS}" height="${bodyH}" rx="6" fill="#fbf3e2" stroke="#5e3a17" stroke-width="4"/>`;
+  if(D){s+=`<rect x="${PAD+W*(RODS-D)}" y="${FT}" width="${W*D}" height="${bodyH}" fill="#d6e9ff" opacity=".55"/>`;}
   for(let i=0;i<RODS;i++){
     const p=RODS-1-i,x=PAD+W*i;
     s+=`<rect class="colhl" id="hl${p}" x="${x}" y="${FT}" width="${W}" height="${bodyH}"/>`;
@@ -186,8 +244,11 @@ function build(){
   s+=`<rect x="${PAD}" y="${FT+UPH}" width="${W*RODS}" height="${BEAM}" fill="#5e3a17"/>`;
   for(let i=0;i<RODS;i++){
     const p=RODS-1-i,cx=PAD+W*i+W/2;
-    if(p%3===0)s+=`<circle cx="${cx}" cy="${FT+UPH+BEAM/2}" r="2.6" fill="#fff"/>`;
+    const e=p-D;
+    if(e===0)s+=`<circle cx="${cx}" cy="${FT+UPH+BEAM/2}" r="4.2" fill="#ff3b30" stroke="#fff" stroke-width="1"/>`;
+    else if(e%3===0)s+=`<circle cx="${cx}" cy="${FT+UPH+BEAM/2}" r="2.6" fill="#fff"/>`;
   }
+  if(D){const bx=PAD+W*(RODS-D);s+=`<line x1="${bx}" x2="${bx}" y1="2" y2="${FT+bodyH}" stroke="#ff9500" stroke-width="3"/>`;}
   for(let p=0;p<RODS;p++){
     s+=`<g class="bead up" id="u${p}" data-p="${p}"><path d="${BEAD}"/></g>`;
     for(let k=0;k<4;k++)s+=`<g class="bead lo" id="l${p}_${k}" data-p="${p}" data-k="${k}"><path d="${BEAD}"/></g>`;
@@ -201,7 +262,14 @@ function build(){
   }
 }
 const mv=(el,x,y)=>{el.style.transform=`translate(${x}px,${y}px)`};
-const value=()=>board.reduce((s,v,p)=>s+v*Math.pow(10,p),0);
+const value=()=>BigInt(board.slice().reverse().join(''));
+const compactMQ=window.matchMedia('(orientation:landscape) and (max-height:520px)');
+function fitNum(){
+  const len=$('numVal').textContent.length;
+  const base=compactMQ.matches?26:40;
+  const f=len>28?.5:len>22?.62:len>16?.78:len>12?.9:1;
+  $('numVal').style.fontSize=Math.round(base*f)+'px';
+}
 
 function render(){
   const lt=FT+UPH+BEAM;
@@ -215,11 +283,17 @@ function render(){
     hls[p].classList.toggle('on',on);hn[p].classList.toggle('on',on);hd[p].classList.toggle('on',on);
   }
   const n=value();
-  $('numVal').textContent=fmt(n);
-  $('numYomi').textContent=n===0?'ゼロ':'よみ：'+kanji(n);
+  $('numVal').textContent=fmtS(n);
+  $('numYomi').textContent=n===0n?'ゼロ':'よみ：'+kanjiS(n);
+  fitNum();
 }
 function clearBoard(){board=Array(RODS).fill(0);focus=-1;render();}
-function setNumber(n){board=Array(RODS).fill(0);for(let p=0;p<RODS;p++)board[p]=Math.floor(n/Math.pow(10,p))%10;render();}
+function setNumber(n){
+  const s=String(n);
+  board=Array(RODS).fill(0);
+  for(let i=0;i<s.length&&i<RODS;i++)board[i]=+s[s.length-1-i];
+  render();
+}
 
 /* ---------- たまのクリック ---------- */
 $('boardWrap').addEventListener('click',e=>{
@@ -231,7 +305,7 @@ $('boardWrap').addEventListener('click',e=>{
   if(g.dataset.k===undefined){u=1-u;}
   else{const n=+g.dataset.k+1;L=(L>=n)?n-1:n;}
   board[p]=u*5+L;focus=p;render();
-  $('touchInfo').textContent=`さわった くらい：${NAMES[p]}のくらい（いま ${board[p]}）`;
+  $('touchInfo').textContent=`さわった くらい：${placeName(p)}のくらい（いま ${board[p]}）`;
 });
 
 /* ---------- モード切り替え ---------- */
@@ -247,17 +321,61 @@ function setMode(m){
   if(m==='B'&&B.state==='ask')bShow(true);
 }
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>setMode(t.dataset.m)));
+
+/* ---------- 本数・向き・全画面 ---------- */
+let rotDismissed=false;
+function checkOrient(){
+  const show=!rotDismissed&&window.innerHeight>window.innerWidth&&window.innerWidth<600&&RODS>9;
+  $('rot').hidden=!show;
+  fitNum();
+}
+const LEGEND0='ひょうの 上の 字＝くらいの 名前、下の 大きい 数字＝その くらいの 数。上のたま＝5、下のたま＝1。まん中の はりに くっついた たまが 数える たまだよ。';
+function setRods(n){
+  applyRods(n);
+  $('legend').textContent=LEGEND0+(D?' 赤い 点が 一のくらい。青い ところは 小数（0.1・0.01・0.001）のくらいだよ。':'');
+  document.body.classList.toggle('wide',n>9);
+  build();clearBoard();checkOrient();
+}
+$('rods').value=String(RODS);
 $('rods').addEventListener('change',e=>{
-  RODS=+e.target.value;build();clearBoard();
+  setRods(+e.target.value);
+  try{localStorage.setItem('soroban_rods',String(RODS));}catch(err){}
   B.state='idle';$('bArea').hidden=true;
   if(mode==='C')buildExplain();
 });
+$('rotOk').addEventListener('click',()=>{rotDismissed=true;checkOrient();});
+window.addEventListener('resize',checkOrient);
+window.addEventListener('orientationchange',()=>{rotDismissed=false;setTimeout(checkOrient,200);});
+$('fsBtn').addEventListener('click',async()=>{
+  const el=document.documentElement;
+  try{
+    if(document.fullscreenElement){
+      await document.exitFullscreen();
+      if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();
+      return;
+    }
+    if(!el.requestFullscreen)throw new Error('nofs');
+    await el.requestFullscreen();
+    if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');
+    $('fsMsg').textContent='';
+  }catch(err){
+    $('fsMsg').textContent='この たんまつでは 全画面・よこ向き固定が できないよ。スマホを よこ向きに してね。';
+  }
+});
 
 /* ---------- A ---------- */
+const normNum=t=>t.replace(/[,\s]/g,'').replace(/[．。]/g,'.').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
+function parseDec(t){
+  const m=/^(\d*)(?:\.(\d*))?$/.exec(normNum(t));
+  if(!m||(!m[1]&&!m[2]))return null;
+  const fp=m[2]||'';
+  if(fp.length>D)return null;
+  return BigInt((m[1]||'0')+fp.padEnd(D,'0'));
+}
 $('setBtn').addEventListener('click',()=>{
-  const t=$('setNum').value.replace(/[,\s]/g,'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
-  if(!/^\d+$/.test(t)||t.length>RODS){$('aMsg').textContent=`0〜${RODS}けたの 数を いれてね（本数を ふやすと 大きい 数も おけるよ）`;return;}
-  $('aMsg').textContent='';setNumber(parseInt(t,10));
+  const n=parseDec($('setNum').value);
+  if(n===null||n>=10n**BigInt(RODS)){$('aMsg').textContent=D?`せいすう${RODS-D}けた・しょうすう${D}けたまでの 数を いれてね`:`${RODS}けたいかの 数を いれてね（本数を ふやすと 大きい 数も おけるよ）`;return;}
+  $('aMsg').textContent='';setNumber(n);
 });
 $('clrA').addEventListener('click',()=>{$('aMsg').textContent='';clearBoard();});
 
@@ -291,7 +409,7 @@ $('bStart').addEventListener('click',()=>{
 $('bCheck').addEventListener('click',()=>{
   if(B.state!=='ask')return;
   const q=B.list[B.i],cur=value();
-  if(cur===q.ans){
+  if(cur===BigInt(q.ans)*SCALE){
     if(B.tries===0)B.ok++;
     fb(`せいかい！ こたえは ${fmt(q.ans)} 🎉`,'ok');
     B.state='done';
@@ -300,13 +418,13 @@ $('bCheck').addEventListener('click',()=>{
     $('bProg').textContent=`もんだい ${B.i+1} / ${B.list.length}　　せいかい ${B.ok}`;
   }else{
     B.tries++;
-    fb(`おしい！ いまの 数は ${fmt(cur)} だよ。もういちど かんがえてみよう。`,'ng');
+    fb(`おしい！ いまの 数は ${fmtS(cur)} だよ。もういちど かんがえてみよう。`,'ng');
   }
 });
 $('bReveal').addEventListener('click',()=>{
   if(B.state!=='ask')return;
   const q=B.list[B.i];
-  setNumber(q.ans);
+  setNumber(BigInt(q.ans)*SCALE);
   fb(`こたえは ${fmt(q.ans)} だよ。つぎは がんばろう！`,'ng');
   B.state='done';
   $('bCheck').hidden=true;$('bReveal').hidden=true;$('bNext').hidden=false;
@@ -327,8 +445,12 @@ $('bClr').addEventListener('click',clearBoard);
 
 /* ---------- C : 手順をつくる ---------- */
 //GEN-START
-function digitsOf(n){const r=Array(RODS).fill(0);for(let p=0;n>0&&p<RODS;p++){r[p]=n%10;n=Math.floor(n/10);}return r;}
-const nm=p=>NAMES[p]+'のくらい';
+function digitsOf(n){
+  const s=String(n),r=Array(RODS).fill(0);
+  for(let p=0;p<s.length&&p<RODS;p++)r[p]=+s[s.length-1-p];
+  return r;
+}
+const nm=p=>placeName(p)+'のくらい';
 function genSteps(a,op,b){
   const steps=[],v=digitsOf(a);
   const push=(t,f)=>steps.push({text:t,state:v.slice(),focus:f});
@@ -372,8 +494,8 @@ function genSteps(a,op,b){
     }
   }
   const sym=op==='+'?'＋':'−';
-  push(`まず ${fmt(a)} を そろばんに おきます。`,-1);
-  push(`つぎに ${fmt(b)} を ${op==='+'?'たし':'ひき'}ます。大きい くらいから じゅんに やります。`,-1);
+  push(`まず ${fmtS(a)} を そろばんに おきます。`,-1);
+  push(`つぎに ${fmtS(b)} を ${op==='+'?'たし':'ひき'}ます。大きい くらいから じゅんに やります。`,-1);
   const bd=digitsOf(b);
   for(let p=RODS-1;p>=0;p--){
     const d=bd[p];if(!d)continue;
@@ -381,20 +503,20 @@ function genSteps(a,op,b){
     if(op==='+')addRod(p,d,'');else subRod(p,d,'');
   }
   const r=op==='+'?a+b:a-b;
-  push(`できあがり！ ${fmt(a)} ${sym} ${fmt(b)} ＝ ${fmt(r)}`,-1);
+  push(`できあがり！ ${fmtS(a)} ${sym} ${fmtS(b)} ＝ ${fmtS(r)}`,-1);
   return steps;
 }
 //GEN-END
 
 let steps=[],si=0,timer=null;
 const cmsg=t=>{$('cMsg').textContent=t;};
-function parseNum(t){t=t.replace(/[,\s]/g,'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));return /^\d+$/.test(t)?parseInt(t,10):NaN;}
+const parseBig=parseDec;
 function buildExplain(){
   stopAuto();
-  const a=parseNum($('cA').value),b=parseNum($('cB').value),op=$('cOp').value;
-  const lim=Math.pow(10,RODS-1)-1;
-  if(isNaN(a)||isNaN(b)){cmsg('数を いれてね。');return;}
-  if(a>lim||b>lim){cmsg(`数は ${fmt(lim)} いかに してね（本数を ふやすと 大きい 数も できるよ）。`);return;}
+  const a=parseBig($('cA').value),b=parseBig($('cB').value),op=$('cOp').value;
+  if(a===null||b===null){cmsg(D?`数を いれてね（しょうすうは ${D}けたまで）。`:'数を いれてね。');return;}
+  const lim=10n**BigInt(RODS-1)-1n;
+  if(a>lim||b>lim){cmsg(D?`数が 大きすぎるよ（せいすう${RODS-D-1}けたまで）。`:`数は ${RODS-1}けたいかに してね（本数を ふやすと 大きい 数も できるよ）。`);return;}
   if(op==='-'&&a<b){cmsg('ひき算は 大きい 数から 小さい 数を ひいてね。');return;}
   cmsg('');
   steps=genSteps(a,op,b);si=0;showStep();
@@ -427,7 +549,7 @@ $('cAuto').addEventListener('click',toggleAuto);
 $('cSpeed').addEventListener('change',()=>{if(timer){stopAuto();toggleAuto();}});
 
 /* ---------- 開始 ---------- */
-build();clearBoard();
+setRods(RODS);
 })();
 </script>
 </body>
